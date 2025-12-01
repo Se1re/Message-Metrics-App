@@ -1,7 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
 
-const String _apiKey = "AIzaSyB8JTsBGoNVnAR0Dr7_QqxGVBWc8i3astg";
+const String _apiKey = "AIzaSyCsHpKp2QUqVDdHRSk-7f1k3AHPulNbmrc";
 
 class ChatStats {
   final int totalMensajes;

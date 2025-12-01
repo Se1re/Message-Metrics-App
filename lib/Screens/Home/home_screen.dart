@@ -20,7 +20,7 @@ class Homescreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(20),
             child: CircleAvatar(
-              backgroundImage: NetworkImage('https://media.newyorker.com/photos/5ba177da9eb2f7420aadeb98/1:1/w_1003,h_1003,c_limit/Cohen-Linus-Torvalds.jpg'),
+              backgroundImage: NetworkImage('https://ciencias.bogota.unal.edu.co/wp-content/uploads/Sarria-Zapata-Humberto.jpg'),
             ),
           )
         ],

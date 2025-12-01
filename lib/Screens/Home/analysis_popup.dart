@@ -303,7 +303,7 @@ class _AnalysisPopupState extends State<AnalysisPopup> {
                           Container(width: 12, height: 12, color: Colors.primaries[e.key.hashCode % Colors.primaries.length]),
                           const SizedBox(width: 8),
                           Expanded(child: Text(e.key, style: const TextStyle(color: Colors.white), overflow: TextOverflow.ellipsis)),
-                          Text("${e.value} (${porcentaje}%)", style: const TextStyle(color: Colors.white70)),
+                          Text("${e.value} Mensajes (${porcentaje}%)", style: const TextStyle(color: Colors.white70)),
                         ],
                       ),
                     );
