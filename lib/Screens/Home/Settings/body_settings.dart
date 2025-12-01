@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:ms_metricsapp/Themes/main_theme.dart';
-
+import 'package:ms_metricsapp/Screens/Home/analysis_popup.dart';
+import 'package:ms_metricsapp/BackendSettings/chat_service.dart';
 
 int listResentFile = 0;
 int historyFile = 10;
@@ -38,6 +41,45 @@ class ListViewWidget extends StatefulWidget {
 }
 
 class _ListViewWidgetState extends State<ListViewWidget> {
+  final ChatService _chatService = ChatService(); 
+  bool _isLoading = false; 
+
+  Future<void> _pickAndAnalyzeFile() async {
+    try {
+
+      FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['txt'],
+      );
+
+      if (result != null) {
+        setState(() => _isLoading = true);
+
+        File file = File(result.files.single.path!);
+        String content = await file.readAsString();
+
+        ChatStats stats = _chatService.analizarChat(content);
+
+        setState(() {
+          _isLoading = false;
+          listResentFile += 1; 
+        });
+
+        if (mounted) {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true, 
+            backgroundColor: Colors.transparent,
+            builder: (context) => AnalysisPopup(stats: stats),
+          );
+        }
+      }
+    } catch (e) {
+      setState(() => _isLoading = false);
+      print("Error: $e");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
 
@@ -84,17 +126,15 @@ class _ListViewWidgetState extends State<ListViewWidget> {
                     Container(
                       alignment: Alignment.center,
                       child: FilledButton(
-                        onPressed: () {
-                          setState(() {
-                            listResentFile += 1;
-                          });
-                        },
+                        onPressed: _isLoading ? null : _pickAndAnalyzeFile,
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.upload_file),
-                            SizedBox(width: 10),
-                            Text('Ingresa el archivo a analizar')],
+                            _isLoading 
+                                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                : const Icon(Icons.upload_file),
+                            const SizedBox(width: 10),
+                            Text(_isLoading ? 'Procesando...' : 'Ingresa el archivo a analizar')],
                         ),
                       ),
                     )
