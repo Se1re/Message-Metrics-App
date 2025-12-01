@@ -214,7 +214,7 @@ class _AnalysisPopupState extends State<AnalysisPopup> {
                               const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                               children: <TextSpan>[
                                 TextSpan(
-                                  text: '${rod.toY.toStringAsFixed(1)} msgs (Prom)',
+                                  text: '${rod.toY.toStringAsFixed(1)} Mensajes (Prom)',
                                   style: const TextStyle(color: Colors.yellowAccent, fontSize: 12),
                                 ),
                               ],
