@@ -46,31 +46,35 @@ class _ListViewWidgetState extends State<ListViewWidget> {
 
   Future<void> _pickAndAnalyzeFile() async {
     try {
-
       FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['txt'],
       );
 
       if (result != null) {
-        setState(() => _isLoading = true);
+        setState(() => _isLoading = true); 
 
         File file = File(result.files.single.path!);
         String content = await file.readAsString();
 
         ChatStats stats = _chatService.analizarChat(content);
 
+        List<String> temasDetectados = await _chatService.obtenerTemasConIA(stats.textosLimpios);
+
         setState(() {
-          _isLoading = false;
-          listResentFile += 1; 
+          _isLoading = false; 
+          listResentFile += 1;
         });
 
         if (mounted) {
           showModalBottomSheet(
             context: context,
-            isScrollControlled: true, 
+            isScrollControlled: true,
             backgroundColor: Colors.transparent,
-            builder: (context) => AnalysisPopup(stats: stats),
+            builder: (context) => AnalysisPopup(
+              stats: stats, 
+              temasIA: temasDetectados, 
+            ),
           );
         }
       }

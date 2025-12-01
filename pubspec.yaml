@@ -39,7 +39,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   intl: ^0.19.0
-  google_generative_ai: ^0.4.0
+  google_generative_ai: 
   file_picker: ^8.0.0       # Para abrir el selector de archivos
   fl_chart: ^0.68.0
   # The "flutter_lints" package below contains a set of recommended lints to
