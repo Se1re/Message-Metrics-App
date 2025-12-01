@@ -212,7 +212,7 @@ class _ListViewWidgetState extends State<ListViewWidget> {
               Container(                             //Cuarto elemento de la lista
                 padding: EdgeInsets.all(10),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     Container(                                   //Primer cuadro cuarto elemento
                       width: 150,
@@ -277,7 +277,7 @@ class _ListViewWidgetState extends State<ListViewWidget> {
               Container(                             //quinto elemento de la lista
                 padding: EdgeInsets.all(10),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     Container(                                   //Primer cuadro quinto elemento
                       width: 150,
