@@ -7,12 +7,18 @@ import 'package:ms_metricsapp/Screens/Home/analysis_popup.dart';
 import 'package:ms_metricsapp/BackendSettings/chat_service.dart';
 
 int listResentFile = 0;
-int historyFile = 10;
 int graphFiles = 8;
 
 class HomeBody extends StatefulWidget {
+  final Function(ChatStats, List<String>) onAnalysisComplete;
+  final ChatStats? currentStats;
+  final List<String>? currentTemas;
+
   const HomeBody({
     super.key,
+    required this.onAnalysisComplete,
+    this.currentStats,
+    this.currentTemas,
   });
 
   @override
@@ -25,15 +31,26 @@ class _HomeBodyState extends State<HomeBody> {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 5),
-        child: ListViewWidget(),
+        child: ListViewWidget(
+          onAnalysisComplete: widget.onAnalysisComplete,
+          latestStats: widget.currentStats,
+          latestTemas: widget.currentTemas,
+        ),
       ),
     );
   }
 }
 
 class ListViewWidget extends StatefulWidget {
+  final Function(ChatStats, List<String>) onAnalysisComplete;
+  final ChatStats? latestStats;
+  final List<String>? latestTemas;
+
   const ListViewWidget({
     super.key,
+    required this.onAnalysisComplete,
+    this.latestStats,
+    this.latestTemas,
   });
 
   @override
@@ -43,9 +60,25 @@ class ListViewWidget extends StatefulWidget {
 class _ListViewWidgetState extends State<ListViewWidget> {
   final ChatService _chatService = ChatService(); 
   bool _isLoading = false; 
-  
-  // 2. NUEVA VARIABLE: Para guardar los datos del último análisis en la pantalla principal
-  ChatStats? _latestStats; 
+
+  // Función para re-abrir el popup con los datos actuales
+  void _mostrarGraficasAnteriores() {
+    if (widget.latestStats != null) {
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) => AnalysisPopup(
+          stats: widget.latestStats!, 
+          temasIA: widget.latestTemas ?? [], 
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("No hay análisis previo para mostrar."))
+      );
+    }
+  }
 
   Future<void> _pickAndAnalyzeFile() async {
     try {
@@ -61,14 +94,16 @@ class _ListViewWidgetState extends State<ListViewWidget> {
         String content = await file.readAsString();
 
         ChatStats stats = _chatService.analizarChat(content);
-
+        print("Iniciando petición a Gemini...");
         List<String> temasDetectados = await _chatService.obtenerTemasConIA(stats.textosLimpios);
+        print("Respuesta Gemini: $temasDetectados");
 
         setState(() {
           _isLoading = false; 
           listResentFile += 1;
-          _latestStats = stats; 
         });
+
+        widget.onAnalysisComplete(stats, temasDetectados);
 
         if (mounted) {
           showModalBottomSheet(
@@ -90,36 +125,30 @@ class _ListViewWidgetState extends State<ListViewWidget> {
 
   // 4. FUNCIÓN AUXILIAR: Genera las barras para la gráfica pequeña del Home
   List<BarChartGroupData> _generarBarrasResumen() {
-    if (_latestStats == null) return [];
+    if (widget.latestStats == null) return [];
     
     List<BarChartGroupData> list = [];
-    int dias = _latestStats!.dias > 0 ? _latestStats!.dias : 1;
+    var stats = widget.latestStats!; 
+    int dias = stats.dias > 0 ? stats.dias : 1;
     double maxPromedio = 0;
 
-    // Calcular máximo para el fondo
     for (int i = 0; i < 24; i++) {
-       double val = (_latestStats!.mensajesPorHora[i] ?? 0) / dias;
+       double val = (stats.mensajesPorHora[i] ?? 0) / dias;
        if (val > maxPromedio) maxPromedio = val;
     }
-
     for (int i = 0; i < 24; i++) {
-      int totalEnEsaHora = _latestStats!.mensajesPorHora[i] ?? 0;
+      int totalEnEsaHora = stats.mensajesPorHora[i] ?? 0;
       double promedio = totalEnEsaHora / dias;
-
       list.add(
         BarChartGroupData(
           x: i,
           barRods: [
             BarChartRodData(
               toY: promedio, 
-              color: Colors.white, // Color blanco para resaltar sobre el fondo morado
-              width: 6, // Un poco más delgadas para el resumen
+              color: Colors.white, 
+              width: 6, 
               borderRadius: BorderRadius.circular(2),
-              backDrawRodData: BackgroundBarChartRodData(
-                show: true,
-                toY: maxPromedio == 0 ? 1 : maxPromedio * 1.1,
-                color: Colors.white10,
-              )
+              backDrawRodData: BackgroundBarChartRodData(show: true, toY: maxPromedio == 0 ? 1 : maxPromedio * 1.1, color: Colors.white10)
             )
           ],
         ),
@@ -196,12 +225,40 @@ class _ListViewWidgetState extends State<ListViewWidget> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                    // Cuadro 1
                     _buildSmallInfoCard(Icons.document_scanner, Colors.blueAccent, 'Archivos', '$listResentFile'),
-                    // Cuadro 2
-                    _buildSmallInfoCard(Icons.history, const Color.fromARGB(255, 229, 4, 245), 'Historial', '$historyFile'),
-                    // Cuadro 3
-                    _buildSmallInfoCard(Icons.pie_chart, const Color.fromARGB(255, 245, 114, 14), 'Gráficas', '$graphFiles'),
+                    GestureDetector(
+                      onTap: _mostrarGraficasAnteriores,
+                      child: Container(
+                        width: 160, 
+                        height: 150,
+                        decoration: BoxDecoration(
+                          color: Color.fromARGB(87, 81, 4, 107),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: widget.latestStats != null ? Colors.orangeAccent.withOpacity(0.5) : Colors.transparent)
+                        ),
+                        padding: EdgeInsets.all(5),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              Container(
+                                padding: EdgeInsets.all(7),
+                                decoration: BoxDecoration(
+                                  color: const Color.fromARGB(255, 245, 114, 14),
+                                  borderRadius: BorderRadius.circular(20)
+                                ),
+                                child: Icon(Icons.pie_chart, color: Colors.white),
+                              ),
+                              Text('Ver Gráficas', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                              Text(widget.latestStats != null ? "Análisis Listo" : "Sin datos", 
+                                style: TextStyle(fontSize: 12, color: Colors.white70))
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -209,8 +266,7 @@ class _ListViewWidgetState extends State<ListViewWidget> {
               // --- TEXTO: ¿QUE QUIERES OBTENER? ---
               Container(padding: EdgeInsets.all(10), child: Text('¿Que quieres obtener?', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold))),
 
-              // --- CUARTO Y QUINTO ELEMENTO (TARJETAS GRANDES) ---
-              // (He simplificado esto visualmente en el código pero es lo mismo que tenías)
+              // --- CUARTO Y QUINTO ELEMENTO ---
               _buildFeatureRow(
                 Icons.chat, 'Análisis Mensajes', 'Total de mensajes, recuento de palabras y estadísticas de caracteres.',
                 Icons.people, 'Info. Participantes', 'Quién envía más mensajes y patrones de respuesta.'
@@ -226,7 +282,7 @@ class _ListViewWidgetState extends State<ListViewWidget> {
                 child: Text('Resumen Último Análisis', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
               ),
 
-              // --- SÉPTIMO ELEMENTO (AQUÍ ESTÁ EL CAMBIO PRINCIPAL) ---
+              // --- SÉPTIMO ELEMENTO ---
               Container(                    
                 padding: EdgeInsets.all(10),
                 child: Column(
@@ -257,10 +313,9 @@ class _ListViewWidgetState extends State<ListViewWidget> {
                         ),
                         SizedBox(height: 20),
                         
-                        // 5. REEMPLAZO DE IMAGEN POR GRÁFICA REAL
                         Container(
-                          height: 180, // Altura fija para la gráfica
-                          child: _latestStats == null 
+                          height: 180, 
+                          child: widget.latestStats == null 
                             // Opción A: No hay datos todavía
                             ? Center(
                                 child: Column(
@@ -291,10 +346,9 @@ class _ListViewWidgetState extends State<ListViewWidget> {
                                           ),
                                           children: <TextSpan>[
                                             TextSpan(
-                                              // 2. TRUCO: .toStringAsFixed(1) corta los decimales a uno solo
                                               text: '${rod.toY.toStringAsFixed(1)} Mensajes', 
                                               style: const TextStyle(
-                                                color: Colors.amberAccent, // Color amarillo para resaltar
+                                                color: Colors.amberAccent, 
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w500,
                                               ),
@@ -337,24 +391,23 @@ class _ListViewWidgetState extends State<ListViewWidget> {
                 ),
               ),
 
-              // --- OCTAVO ELEMENTO (RESUMEN NÚMEROS) ---
-              // Actualizamos estos números también con la data real
+              // --- OCTAVO ELEMENTO ---
               Container(                             
                 padding: EdgeInsets.all(10),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     _buildBottomStatCard(
                       Icons.message_outlined, 
                       const Color.fromARGB(255, 236, 112, 245), 
                       'Total Mensajes', 
-                      _latestStats == null ? '---' : '${_latestStats!.totalMensajes}' // Dato Real
+                      widget.latestStats == null ? '---' : '${widget.latestStats!.totalMensajes}' 
                     ),
                     _buildBottomStatCard(
                       Icons.people, 
                       const Color.fromARGB(255, 69, 196, 238), 
                       'Participantes', 
-                      _latestStats == null ? '---' : '${_latestStats!.participantesCount}' // Dato Real
+                      widget.latestStats == null ? '---' : '${widget.latestStats!.participantesCount}'
                     ),
                   ],
                 ),
@@ -370,7 +423,7 @@ class _ListViewWidgetState extends State<ListViewWidget> {
 
   Widget _buildSmallInfoCard(IconData icon, Color color, String title, String value) {
     return Container(
-      width: 100, height: 150,
+      width: 160, height: 150, // Más ancho ahora
       decoration: BoxDecoration(color: Color.fromARGB(87, 81, 4, 107), borderRadius: BorderRadius.circular(20)),
       padding: EdgeInsets.all(5),
       child: Padding(
@@ -379,11 +432,7 @@ class _ListViewWidgetState extends State<ListViewWidget> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            Container(
-              padding: EdgeInsets.all(7),
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
-              child: Icon(icon, color: Colors.white),
-            ),
+            Container(padding: EdgeInsets.all(7), decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)), child: Icon(icon, color: Colors.white)),
             Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             Text(value)
           ],

@@ -59,7 +59,6 @@ class _AnalysisPopupState extends State<AnalysisPopup> {
 
   @override
   Widget build(BuildContext context) {
-    // Ordenamos participantes (esto no cambia con el filtro de horas, es global)
     final List<MapEntry<String, int>> listaOrdenada = widget.stats.mensajesPorParticipante.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final List<MapEntry<String, int>> top5Participantes = listaOrdenada.take(5).toList();
@@ -222,7 +221,7 @@ class _AnalysisPopupState extends State<AnalysisPopup> {
                           },
                         ),
                       ),
-                      barGroups: _getBarGroupsFiltrados(), // <--- USA LA LISTA FILTRADA
+                      barGroups: _getBarGroupsFiltrados(), 
                       borderData: FlBorderData(show: false),
                       titlesData: FlTitlesData(
                         leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
